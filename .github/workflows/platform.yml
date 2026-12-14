@@ -2,6 +2,9 @@ name: Build and test one native package
 on:
   workflow_call:
     inputs:
+      selected:
+        required: true
+        type: string
       runner:
         required: true
         type: string
@@ -9,6 +12,7 @@ permissions:
   contents: read
 jobs:
   package:
+    if: inputs.selected == 'all' || inputs.selected == inputs.runner
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 40
     steps:
@@ -65,8 +69,10 @@ jobs:
       - name: Verify and test Linux without checkout
         if: runner.os == 'Linux'
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-randr0 xvfb xauth
           sha256sum -c *.sha256
           tar -xzf *.tar.gz
-          QT_QPA_PLATFORM=offscreen ./MarsExplorer/MarsExplorer --self-test || { cat smoke.txt; exit 1; }
+          xvfb-run -a ./MarsExplorer/MarsExplorer --self-test || { cat smoke.txt; exit 1; }
           cat smoke.txt
           grep -qx PASS smoke.txt

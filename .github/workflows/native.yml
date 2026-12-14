@@ -1,6 +1,12 @@
 name: Native packages
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Build all platforms or just one
+        type: choice
+        default: all
+        options: [all, windows-2025, macos-26, macos-15-intel, ubuntu-24.04]
 permissions:
   contents: read
 jobs:
@@ -12,3 +18,4 @@ jobs:
     uses: ./.github/workflows/platform.yml
     with:
       runner: ${{ matrix.runner }}
+      selected: ${{ inputs.platform }}
