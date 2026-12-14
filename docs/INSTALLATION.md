@@ -1,4 +1,4 @@
-# Installing MarsExplorer on Windows
+# Installing MarsExplorer
 
 [Overview](../README.md) · [Manual](USER_MANUAL.md) · [Data and credits](DATA_SOURCES.md)
 
@@ -14,6 +14,13 @@ For most users, start with [GitHub Releases](https://github.com/EdLlewellin/Mars
 The executable is unsigned. [Windows security controls](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) or local policy can prevent launch. Keep those protections enabled. Ask your administrator to assess the release or use an approved source environment. An unsigned or ad-hoc signed Mac build lacks Developer ID notarisation and may be blocked by [Gatekeeper](https://support.apple.com/en-us/102445). Use only packages listed for your platform. See the release notes for the exact test status.
 
 When updating, close the program, [back up working data](#updating-backup-and-recovery) and extract the new release to a separate folder. The data directory is independent of the installed files. Keep the previous application and backup until verification is complete.
+
+## Other desktop systems
+
+Check the release notes and the **Assets** list for your operating system and processor. Only use an archive that has passed the listed checks. Automated checks on a hosted runner cannot establish compatibility with every desktop.
+
+- On macOS, use **Apple menu → About This Mac**. For an Apple chip choose `MarsExplorer-v4.8d.2-macOS-arm64.zip`. For an Intel processor choose `MarsExplorer-v4.8d.2-macOS-x86_64.zip`. Double-click the ZIP in Finder, move **MarsExplorer.app** to Applications and open it there if permitted. There is no Developer ID signature or Apple notarisation. If blocked, use an approved source installation.
+- On 64-bit Intel or AMD Linux, extract `MarsExplorer-v4.8d.2-Linux-x86_64.tar.gz` with an archive manager that preserves permissions and symbolic links. In the extracted folder launch **MarsExplorer**. Keep the folder intact. The optional launcher helper is described in [the build guide](BUILD.md). A graphical session with compatible Qt system libraries is required. A headless smoke test cannot verify your desktop integration.
 
 ## Advanced installation from source
 
