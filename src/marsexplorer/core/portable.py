@@ -7,6 +7,7 @@ import csv
 import hashlib
 import json
 import math
+import ntpath
 import os
 import re
 import shutil
@@ -356,7 +357,7 @@ def validate(d):
     for record in (d['site'],d['origin']['entry']):
         require(re.fullmatch(r'[A-Za-z0-9_+-][A-Za-z0-9_.+-]{0,127}',record['candidate_id'])
                 and not record['candidate_id'].endswith('.') and not record['candidate_id'].startswith('_portable'))
-        require(not os.path.isreserved(record['candidate_id']))
+        require(not ntpath.isreserved(record['candidate_id']))
         east=float(record['longitude_east'])
         lon,lat=point(east,float(record['latitude_north']))
         require(abs(im.wrap_lon(float(record['longitude_signed'])-lon))<1e-5,'Conflicting catalogue longitude')

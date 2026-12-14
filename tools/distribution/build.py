@@ -50,3 +50,23 @@ for src,dest in [('docs/MarsExplorer_User_Manual.pdf','docs'),('docs/DATA_SOURCE
                  ('src/marsexplorer/data/Mars_Cave_Catalog_corrected.csv','marsexplorer/data')]:
     cmd += ['--add-data',str(Path(src).resolve())+':'+dest]
 subprocess.run(cmd+[str(here/'desktop.py')],check=True)
+
+if sys.platform == 'darwin':
+    # PyInstaller flattens dylib references to @rpath/<basename>. Rasterio
+    # and pyproj ship different builds under the same PROJ library name.
+    bundle = root/'dist/MarsExplorer.app'
+    package = bundle/'Contents/Frameworks/pyproj'
+    private = package/'__dot__dylibs'
+    proj, = private.glob('libproj.*.dylib')
+    changed = 0
+    for extension in package.glob('*.so'):
+        old = '@rpath/'+proj.name
+        if old not in subprocess.check_output(['otool','-L',str(extension)],text=True):
+            continue
+        subprocess.run(['install_name_tool','-change',old,
+                        '@loader_path/'+private.name+'/'+proj.name,str(extension)],check=True)
+        subprocess.run(['codesign','--force','--sign','-',str(extension)],check=True)
+        changed += 1
+    assert changed
+    subprocess.run(['codesign','--force','--sign','-',str(bundle)],check=True)
+    subprocess.run(['codesign','--verify','--deep',str(bundle)],check=True)
