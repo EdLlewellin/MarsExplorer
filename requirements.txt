@@ -1,0 +1,9 @@
+numpy
+pillow
+rasterio
+pyproj
+affine
+pystac-client
+shapely
+PySide6-Essentials==6.12.1
+requests

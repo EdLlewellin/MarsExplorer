@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "marsexplorer"
+description = "Local Mars imagery investigation workspace"
+readme = "README.md"
+license = {file = "LICENSE"}
+authors = [{name = "Ed Llewellin"}]
+requires-python = ">=3.13"
+dynamic = ["version", "dependencies"]
+
+[tool.setuptools.dynamic]
+version = {attr = "marsexplorer.__version__"}
+dependencies = {file = ["requirements.txt"]}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"marsexplorer.data" = ["*.csv"]

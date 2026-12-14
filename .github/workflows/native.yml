@@ -1,0 +1,76 @@
+name: Native packages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, macos-15, macos-15-intel, ubuntu-24.04]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install native dependencies
+        run: python -m pip install --only-binary=:all: -r tools/distribution/requirements.txt
+      - run: python -m pip install --no-deps -e .
+      - run: python -m pip check
+      - name: Run public tests
+        run: python -m unittest discover -s tests -v
+      - run: python tools/distribution/build.py
+      - run: python tools/distribution/archive.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.runner }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/*.sha256
+          compression-level: 0
+          retention-days: 3
+  verify:
+    needs: package
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, macos-15, macos-15-intel, ubuntu-24.04]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-${{ matrix.runner }}
+      - name: Verify and test Windows without checkout
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $zip = Get-Item *.zip
+          if ((Get-FileHash $zip.FullName).Hash -ne (Get-Content ($zip.FullName+'.sha256')).Split(' ')[0]) { throw 'Hash mismatch' }
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath .
+          $process = Start-Process -FilePath .\MarsExplorer\MarsExplorer.exe -ArgumentList '--self-test' -WindowStyle Hidden -Wait -PassThru
+          Get-Content smoke.txt
+          if ($process.ExitCode -or (Get-Content smoke.txt -Tail 1) -ne 'PASS') { throw 'Failed' }
+      - name: Verify and test macOS without checkout
+        if: runner.os == 'macOS'
+        run: |
+          shasum -a 256 -c *.sha256
+          ditto -x -k *.zip .
+          ./MarsExplorer.app/Contents/MacOS/MarsExplorer --self-test || { cat smoke.txt; exit 1; }
+          cat smoke.txt
+          grep -qx PASS smoke.txt
+      - name: Verify and test Linux without checkout
+        if: runner.os == 'Linux'
+        run: |
+          sha256sum -c *.sha256
+          tar -xzf *.tar.gz
+          QT_QPA_PLATFORM=offscreen ./MarsExplorer/MarsExplorer --self-test || { cat smoke.txt; exit 1; }
+          cat smoke.txt
+          grep -qx PASS smoke.txt
